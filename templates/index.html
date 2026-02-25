@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Support Ticket Classifier</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f0f4f8;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 680px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: #1a202c;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 14px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #ebf8ff;
+            color: #2b6cb0;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+            color: #2d3748;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #4299e1;
+        }
+
+        textarea::placeholder { color: #a0aec0; }
+
+        .examples {
+            margin-top: 12px;
+            margin-bottom: 20px;
+        }
+
+        .examples p {
+            font-size: 12px;
+            color: #a0aec0;
+            margin-bottom: 8px;
+        }
+
+        .example-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .chip {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 12px;
+            color: #4a5568;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chip:hover {
+            background: #ebf8ff;
+            border-color: #90cdf4;
+            color: #2b6cb0;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #4299e1;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 4px;
+        }
+
+        button:hover { background: #3182ce; }
+        button:disabled { background: #a0aec0; cursor: not-allowed; }
+
+        .result {
+            margin-top: 28px;
+            display: none;
+        }
+
+        .result-card {
+            border-radius: 12px;
+            padding: 24px;
+            border: 2px solid;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .result-label {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .confidence-badge {
+            font-size: 13px;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 20px;
+        }
+
+        .scores-title {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            color: #718096;
+        }
+
+        .score-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .score-name {
+            font-size: 13px;
+            color: #4a5568;
+            width: 140px;
+            flex-shrink: 0;
+        }
+
+        .score-bar-bg {
+            flex: 1;
+            background: #e2e8f0;
+            border-radius: 4px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .score-bar {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.6s ease;
+        }
+
+        .score-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5568;
+            width: 40px;
+            text-align: right;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #718096;
+            display: none;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e2e8f0;
+            border-top-color: #4299e1;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Category color themes */
+        .theme-delivery {
+            background: #fff5f5;
+            border-color: #feb2b2;
+        }
+        .theme-delivery .result-label { color: #c53030; }
+        .theme-delivery .confidence-badge { background: #fed7d7; color: #c53030; }
+        .theme-delivery .score-bar { background: #fc8181; }
+
+        .theme-defect {
+            background: #fffaf0;
+            border-color: #fbd38d;
+        }
+        .theme-defect .result-label { color: #c05621; }
+        .theme-defect .confidence-badge { background: #feebc8; color: #c05621; }
+        .theme-defect .score-bar { background: #f6ad55; }
+
+        .theme-billing {
+            background: #f0fff4;
+            border-color: #9ae6b4;
+        }
+        .theme-billing .result-label { color: #276749; }
+        .theme-billing .confidence-badge { background: #c6f6d5; color: #276749; }
+        .theme-billing .score-bar { background: #68d391; }
+
+        .theme-return {
+            background: #ebf8ff;
+            border-color: #90cdf4;
+        }
+        .theme-return .result-label { color: #2c5282; }
+        .theme-return .confidence-badge { background: #bee3f8; color: #2c5282; }
+        .theme-return .score-bar { background: #63b3ed; }
+
+        .error-msg {
+            color: #e53e3e;
+            font-size: 13px;
+            margin-top: 8px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="badge">AI Powered</div>
+            <h1>Support Ticket Classifier</h1>
+            <p>Describe your issue and our AI will instantly route it to the right team</p>
+        </div>
+
+        <textarea 
+            id="ticketInput" 
+            placeholder="Describe your issue here... e.g. My order arrived damaged and I'd like a replacement"
+        ></textarea>
+
+        <div class="examples">
+            <p>Try an example:</p>
+            <div class="example-chips">
+                <span class="chip" onclick="fillExample(this)">Package never arrived</span>
+                <span class="chip" onclick="fillExample(this)">Charged twice for my order</span>
+                <span class="chip" onclick="fillExample(this)">Product stopped working</span>
+                <span class="chip" onclick="fillExample(this)">Want to return my item</span>
+            </div>
+        </div>
+
+        <p class="error-msg" id="errorMsg"></p>
+
+        <button id="classifyBtn" onclick="classifyTicket()">
+            Classify Ticket
+        </button>
+
+        <div class="loading" id="loading">
+            <span class="spinner"></span> Analyzing your ticket...
+        </div>
+
+        <div class="result" id="result">
+            <div class="result-card" id="resultCard">
+                <div class="result-header">
+                    <div>
+                        <div style="font-size:12px; color:#718096; margin-bottom:4px;">CLASSIFIED AS</div>
+                        <div class="result-label" id="resultLabel"></div>
+                    </div>
+                    <div class="confidence-badge" id="confidenceBadge"></div>
+                </div>
+                <div class="scores-title">Confidence Across All Categories</div>
+                <div id="scoresList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const categoryThemes = {
+            "Delivery Issue": "theme-delivery",
+            "Product Defect": "theme-defect",
+            "Billing Problem": "theme-billing",
+            "Return Request": "theme-return"
+        };
+
+        function fillExample(el) {
+            document.getElementById('ticketInput').value = el.textContent;
+            document.getElementById('errorMsg').style.display = 'none';
+        }
+
+        async function classifyTicket() {
+            const text = document.getElementById('ticketInput').value.trim();
+            const btn = document.getElementById('classifyBtn');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            const errorMsg = document.getElementById('errorMsg');
+
+            errorMsg.style.display = 'none';
+            result.style.display = 'none';
+
+            if (!text) {
+                errorMsg.textContent = 'Please enter a ticket description.';
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            loading.style.display = 'block';
+
+            try {
+                const response = await fetch('/classify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    errorMsg.textContent = data.error;
+                    errorMsg.style.display = 'block';
+                } else {
+                    showResult(data);
+                }
+            } catch (err) {
+                errorMsg.textContent = 'Something went wrong. Please try again.';
+                errorMsg.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                loading.style.display = 'none';
+            }
+        }
+
+        function showResult(data) {
+            const resultCard = document.getElementById('resultCard');
+            const resultLabel = document.getElementById('resultLabel');
+            const confidenceBadge = document.getElementById('confidenceBadge');
+            const scoresList = document.getElementById('scoresList');
+            const result = document.getElementById('result');
+
+            // Apply theme
+            resultCard.className = 'result-card ' + (categoryThemes[data.label] || 'theme-return');
+            resultLabel.textContent = data.label;
+            confidenceBadge.textContent = data.confidence + '% confident';
+
+            // Build score bars
+            scoresList.innerHTML = '';
+            const sorted = Object.entries(data.all_scores).sort((a, b) => b[1] - a[1]);
+            sorted.forEach(([category, score]) => {
+                const isTop = category === data.label;
+                scoresList.innerHTML += `
+                    <div class="score-row">
+                        <div class="score-name" style="${isTop ? 'font-weight:600;color:#2d3748' : ''}">${category}</div>
+                        <div class="score-bar-bg">
+                            <div class="score-bar" style="width: ${score}%"></div>
+                        </div>
+                        <div class="score-value">${score}%</div>
+                    </div>`;
+            });
+
+            result.style.display = 'block';
+            result.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Allow Enter key to submit
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('ticketInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && e.ctrlKey) classifyTicket();
+            });
+        });
+    </script>
+</body>
+</html>
