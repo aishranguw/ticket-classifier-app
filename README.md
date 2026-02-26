@@ -40,7 +40,7 @@ Type a support issue, hit Classify, and instantly see:
 - **Frontend:** HTML, CSS, JavaScript
 
 ## Why Confidence Scores Matter
-The app doesn't just predict a category — it shows how confident 
+The app doesn't just predict a category, it shows how confident 
 it is across all categories. In a real enterprise setting, tickets 
 below a confidence threshold (e.g. under 70%) would be escalated 
 to a human agent rather than auto-routed. This is critical for 
